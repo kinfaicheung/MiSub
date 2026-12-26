@@ -82,6 +82,7 @@
         if (!url) return null;
         const lowerUrl = url.toLowerCase().trim();
         if (lowerUrl.startsWith('anytls://')) return { name: 'AnyTLS', color: 'slate' };
+        if (lowerUrl.startsWith('tsubasa://')) return { name: 'Tsubasa', color: 'teal' };
         if (lowerUrl.startsWith('v2rayn://')) return { name: 'v2rayN', color: 'blue' };
         if (lowerUrl.startsWith('hysteria2://') || lowerUrl.startsWith('hy2://'))
             return { name: 'HY2', color: 'purple' };

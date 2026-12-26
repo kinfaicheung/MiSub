@@ -23,11 +23,13 @@ export const NODE_PROTOCOLS = {
     HY: 'hy',
     TUIC: 'tuic',
     ANYTLS: 'anytls',
+    TSUBASA: 'tsubasa',
     SOCKS5: 'socks5',
 };
 
 export const USER_AGENT_MAPPING = [
     // Mihomo/Meta 核心的客户端 - 需要clash格式
+    ['bettbox', SUBSCRIPTION_FORMATS.CLASH],
     ['flyclash', SUBSCRIPTION_FORMATS.CLASH],
     ['mihomo', SUBSCRIPTION_FORMATS.CLASH],
     ['clash.meta', SUBSCRIPTION_FORMATS.CLASH],

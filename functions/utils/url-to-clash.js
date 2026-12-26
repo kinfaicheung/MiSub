@@ -4,6 +4,7 @@
 
 import { extractNodeMetadata } from '../modules/utils/metadata-extractor.js';
 import { isLocalProxyEndpoint } from './node-utils.js';
+import { tsubasaUriToClashProxy } from './tsubasa.js';
 import { parseXhttpExtra, applyDownloadInheritanceGuard } from './xhttp-extra.js';
 
 const VIRTUAL_INFO_NODE_PASSWORD = '00000000-0000-0000-0000-000000000000';
@@ -1493,7 +1494,9 @@ export function urlToClashProxy(url) {
             const beforeHash = hashIndex < 0 ? body : body.slice(0, hashIndex);
             const queryIndex = beforeHash.indexOf('?');
             const authority = queryIndex < 0 ? beforeHash : beforeHash.slice(0, queryIndex);
-            const query = new URLSearchParams(queryIndex < 0 ? '' : beforeHash.slice(queryIndex + 1));
+            const query = new URLSearchParams(
+                queryIndex < 0 ? '' : beforeHash.slice(queryIndex + 1)
+            );
             let server;
             let port;
             if (authority.startsWith('[')) {
@@ -1505,12 +1508,21 @@ export function urlToClashProxy(url) {
                 server = authority.slice(0, split);
                 port = Number(authority.slice(split + 1));
             }
-            const proxy = { name: extractName(url) || `Mieru-${server}`, type: 'mieru', server, port };
-            for (const key of ['username', 'password', 'transport', 'handshake-mode', 'profile']) if (query.has(key)) proxy[key] = query.get(key);
-            for (const key of ['udp', 'multiplexing']) if (query.has(key)) proxy[key] = query.get(key) === 'true';
+            const proxy = {
+                name: extractName(url) || `Mieru-${server}`,
+                type: 'mieru',
+                server,
+                port,
+            };
+            for (const key of ['username', 'password', 'transport', 'handshake-mode', 'profile'])
+                if (query.has(key)) proxy[key] = query.get(key);
+            for (const key of ['udp', 'multiplexing'])
+                if (query.has(key)) proxy[key] = query.get(key) === 'true';
             if (query.has('mtu')) proxy.mtu = Number(query.get('mtu'));
             return proxy;
-        } catch { return null; }
+        } catch {
+            return null;
+        }
     }
 
     const lowerUrl = url.toLowerCase();
@@ -1537,6 +1549,8 @@ export function urlToClashProxy(url) {
         return parseWireguardUrl(url);
     } else if (lowerUrl.startsWith('anytls://')) {
         return parseAnytlsUrl(url);
+    } else if (lowerUrl.startsWith('tsubasa://')) {
+        return tsubasaUriToClashProxy(url);
     } else if (lowerUrl.startsWith('https://')) {
         return parseHttpsUrl(url);
     } else if (lowerUrl.startsWith('http://')) {
@@ -1555,13 +1569,31 @@ export function urlToClashProxy(url) {
  * @param {Object} options - 参数增强选项 (tfo, udp, scv 等)
  * @returns {Object[]} Clash 代理对象数组
  */
+/**
+ * 目标客户端是否支持 Bettbox 的 type: tsubasa-tun（仅 bejiba 补丁核心支持）。
+ * 支持方式：Bettbox UA、URL 参数 ?tsubasa=1，或调用方显式传 options.allowTsubasa=true。
+ */
+function supportsTsubasaTarget(options = {}) {
+    if (options.allowTsubasa === true) return true;
+    if (/bettbox/i.test(String(options.userAgent || ''))) return true;
+    const sp = options.searchParams;
+    if (sp && typeof sp.get === 'function') {
+        const v = String(sp.get('tsubasa') || '').toLowerCase();
+        if (v === '1' || v === 'true' || v === 'on') return true;
+    }
+    return false;
+}
+
 export function urlsToClashProxies(urls, options = {}) {
     if (!Array.isArray(urls)) return [];
+    const allowTsubasa = supportsTsubasaTarget(options);
 
     return urls
         .map((url) => {
             const proxy = urlToClashProxy(url);
             if (!proxy) return null;
+            // 标准 Clash/mihomo 遇到未知的 tsubasa-tun 类型会拒绝加载整份配置，仅对支持方输出
+            if (!allowTsubasa && (proxy.type || '').toLowerCase() === 'tsubasa-tun') return null;
 
             // [URL 参数覆盖] 补全对 TFO/UDP/SCV 的映射
             if (options.enableTfo !== undefined) proxy.tfo = options.enableTfo;
