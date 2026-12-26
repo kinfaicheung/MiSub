@@ -4,6 +4,7 @@ import { convertTrojanToUrl } from './converters/trojan.js';
 import { convertVlessToUrl } from './converters/vless.js';
 import { convertHysteriaToUrl } from './converters/hysteria.js';
 import { convertAnytlsToUrl } from './converters/anytls.js';
+import { convertTsubasaToUrl } from './converters/tsubasa.js';
 import { convertTuicToUrl } from './converters/tuic.js';
 import { convertSocks5ToUrl } from './converters/socks5.js';
 import { convertHttpToUrl } from './converters/http.js';
@@ -37,6 +38,9 @@ export function convertClashProxyToUrl(proxy) {
             return convertHysteriaToUrl(proxy);
         case 'anytls':
             return convertAnytlsToUrl(proxy);
+        case 'tsubasa-tun':
+        case 'tsubasa':
+            return convertTsubasaToUrl(proxy);
         case 'tuic':
             return convertTuicToUrl(proxy);
         case 'socks5':

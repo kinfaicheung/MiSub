@@ -1,4 +1,5 @@
 import { serializeXhttpExtra } from './xhttp-extra.js';
+import { isTsubasaClashProxy, tsubasaProxyToUri } from './tsubasa.js';
 
 function base64Encode(str) {
     return btoa(unescape(encodeURIComponent(str)));
@@ -33,10 +34,24 @@ export function convertClashProxyToUrl(proxy) {
 
         if (!server || !port) return null;
 
+        if (isTsubasaClashProxy(proxy)) {
+            return tsubasaProxyToUri(proxy);
+        }
+
         if (type === 'mieru') {
             const params = new URLSearchParams();
-            for (const key of ['username', 'password', 'transport', 'udp', 'multiplexing', 'handshake-mode', 'mtu', 'profile']) {
-                if (proxy[key] !== undefined && proxy[key] !== null) params.set(key, String(proxy[key]));
+            for (const key of [
+                'username',
+                'password',
+                'transport',
+                'udp',
+                'multiplexing',
+                'handshake-mode',
+                'mtu',
+                'profile',
+            ]) {
+                if (proxy[key] !== undefined && proxy[key] !== null)
+                    params.set(key, String(proxy[key]));
             }
             return `mierus://${formatUriServer(server)}:${port}?${params.toString()}#${encodeURIComponent(name)}`;
         }
@@ -56,7 +71,11 @@ export function convertClashProxyToUrl(proxy) {
                 }
                 const fingerprint = proxy['client-fingerprint'] || proxy.fingerprint;
                 if (fingerprint) params.set('fp', fingerprint);
-                if (proxy.alpn) params.set('alpn', Array.isArray(proxy.alpn) ? proxy.alpn.join(',') : proxy.alpn);
+                if (proxy.alpn)
+                    params.set(
+                        'alpn',
+                        Array.isArray(proxy.alpn) ? proxy.alpn.join(',') : proxy.alpn
+                    );
             }
             const query = params.toString();
             return `${scheme}://${userInfo}${uriServer}:${port}${query ? `?${query}` : ''}#${encodeURIComponent(name)}`;
@@ -278,7 +297,8 @@ export function convertClashProxyToUrl(proxy) {
             if (sni !== undefined) params.push(`sni=${encodeURIComponent(sni)}`);
             if (proxy.skipCertVerify || proxy['skip-cert-verify']) params.push('insecure=1');
             // 证书指纹固定，保证自签证书节点导出后仍可校验
-            if (proxy.fingerprint) params.push(`pinSHA256=${encodeURIComponent(proxy.fingerprint)}`);
+            if (proxy.fingerprint)
+                params.push(`pinSHA256=${encodeURIComponent(proxy.fingerprint)}`);
             if (proxy.ports !== undefined) params.push(`ports=${encodeURIComponent(proxy.ports)}`);
             if (proxy['hop-interval'] !== undefined)
                 params.push(`hop-interval=${encodeURIComponent(proxy['hop-interval'])}`);

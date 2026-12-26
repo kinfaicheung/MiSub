@@ -1011,9 +1011,16 @@ export function parseNodeInfo(nodeUrl) {
     // 如果没有名称，从URL生成一个
     if (!nodeName) {
         // 从URL中提取一些信息作为名称
-        const urlWithoutProtocol = nodeUrl.replace(/^[^:]*:\/\//, '');
-        const urlParts = urlWithoutProtocol.split(/[:@?#]/);
-        nodeName = urlParts[0] || '未命名节点';
+        let urlWithoutProtocol = nodeUrl.replace(/^[^:]*:\/\//, '');
+        if (protocol === 'tsubasa') {
+            // tsubasa:// 默认名与服务端 subscribe.ParseURI 一致，取 host:port，避免把密码当名称
+            const authorityOnly = urlWithoutProtocol.split(/[?#]/)[0];
+            const hostPart = authorityOnly.slice(authorityOnly.lastIndexOf('@') + 1);
+            nodeName = hostPart || '未命名节点';
+        } else {
+            const urlParts = urlWithoutProtocol.split(/[:@?#]/);
+            nodeName = urlParts[0] || '未命名节点';
+        }
     }
 
     // [修复] 将台湾旗帜替换为中国国旗

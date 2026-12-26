@@ -23,6 +23,7 @@
             const lowerUrl = url.toLowerCase();
             // [更新] 新增 anytls 支援
             if (lowerUrl.startsWith('anytls://')) return 'anytls';
+            if (lowerUrl.startsWith('tsubasa://')) return 'tsubasa';
             if (lowerUrl.startsWith('hysteria2://') || lowerUrl.startsWith('hy2://'))
                 return 'hysteria2';
             if (lowerUrl.startsWith('hysteria://') || lowerUrl.startsWith('hy://'))
@@ -59,6 +60,11 @@
                 return {
                     text: 'AnyTLS',
                     style: 'bg-slate-500/20 text-slate-500 dark:text-slate-400',
+                };
+            case 'tsubasa':
+                return {
+                    text: 'Tsubasa',
+                    style: 'bg-teal-500/20 text-teal-600 dark:text-teal-400',
                 };
             case 'vless':
                 return { text: 'VLESS', style: 'bg-blue-500/20 text-blue-500 dark:text-blue-400' };

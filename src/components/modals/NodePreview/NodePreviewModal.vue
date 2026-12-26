@@ -294,6 +294,7 @@
                 'tuic',
                 'socks5',
                 'anytls',
+                'tsubasa',
                 'unknown',
             ];
             availableProtocols.value = Object.keys(protocolStats.value).sort((a, b) => {
@@ -388,6 +389,7 @@
             tuic: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200',
             socks5: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
             anytls: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+            tsubasa: 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200',
             unknown: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
         };
         return styles[protocol] || styles.unknown;
