@@ -68,11 +68,14 @@ describe('tsubasa 协议支持', () => {
         expect(lk['look-name']).toBe('www.example.com');
         expect(lk.obfs).toBe(false);
 
-        // 官方规范：look 与 obfs 互斥，look 必须有 sni
+        // 官方规范：look 与 obfs 互斥；look 可不传 sni（由客户端自动选择站点）
         expect(
             urlToClashProxy('tsubasa://pw@h.com:443?look=quic&sni=a.com&obfs=tls#bad')
         ).toBeNull();
-        expect(urlToClashProxy('tsubasa://pw@h.com:443?look=quic#nosni')).toBeNull();
+        const noSni = urlToClashProxy('tsubasa://pw@h.com:443?look=quic#nosni');
+        expect(noSni).toBeTruthy();
+        expect(noSni.look).toBe('quic');
+        expect(noSni['look-name']).toBeUndefined();
         expect(urlToClashProxy('tsubasa://pw@h.com#noport')).toBeNull();
         // 非法主机名与 transport
         expect(urlToClashProxy('tsubasa://pw@bad host:443#x')).toBeNull();
@@ -129,17 +132,23 @@ describe('tsubasa 协议支持', () => {
         }
     });
 
-    it('look 缺 sni 的代理不生成非法 URI；孤立代理项密码不抛异常', () => {
-        expect(
-            tsubasaProxyToUri({
-                name: 'badlook',
-                type: 'tsubasa-tun',
-                server: 'h.example.com',
-                port: 443,
-                password: 'pw',
-                look: 'quic',
-            })
-        ).toBeNull();
+    it('look 缺 sni 时省略 sni/look-name（客户端自动选站）并可往返；孤立代理项密码不抛异常', () => {
+        const noSniUri = tsubasaProxyToUri({
+            name: 'autolook',
+            type: 'tsubasa-tun',
+            server: 'h.example.com',
+            port: 443,
+            password: 'pw',
+            look: 'quic',
+        });
+        expect(noSniUri).toBeTruthy();
+        expect(noSniUri).toContain('look=quic');
+        expect(noSniUri).not.toContain('sni=');
+        const noSniBack = urlToClashProxy(noSniUri);
+        expect(noSniBack.look).toBe('quic');
+        expect(noSniBack['look-name']).toBeUndefined();
+        const builtNoSni = buildTsubasaUri({ server: 'h.example.com', port: 443, password: 'pw', look: 'quic' });
+        expect(builtNoSni).not.toContain('sni=');
 
         const surrogatePw = 'pw\uD800x';
         expect(() =>

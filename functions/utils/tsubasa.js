@@ -147,7 +147,7 @@ export function parseTsubasaUri(input) {
     if (!['', 'quic', 'tls'].includes(look)) return null;
     if (look) {
         const allowedTransports = look === 'quic' ? ['udp', 'faketcp-auto'] : ['faketcp'];
-        if (!sni || !allowedTransports.includes(transport) || obfs) return null;
+        if (!allowedTransports.includes(transport) || obfs) return null;
     }
 
     const via = q.get('via') || '';
@@ -184,7 +184,6 @@ export function parseTsubasaUri(input) {
 export function buildTsubasaUri(desc) {
     if (!desc || !desc.server || !desc.port || !desc.password) return null;
     if (!isValidHost(String(desc.server))) return null;
-    if (desc.look && !desc.sni) return null;
     const host = String(desc.server).includes(':') ? `[${desc.server}]` : String(desc.server);
     let uri = `tsubasa://${safeEncode(desc.password)}@${host}:${desc.port}`;
     const q = new URLSearchParams();
@@ -245,7 +244,7 @@ export function tsubasaUriToClashProxy(uri) {
     }
     if (desc.look) {
         proxy.look = desc.look;
-        proxy['look-name'] = desc.sni;
+        if (desc.sni) proxy['look-name'] = desc.sni;
         if (desc.look === 'tls') proxy.transport = 'faketcp';
     }
     if (desc.also) {
@@ -273,8 +272,7 @@ export function tsubasaProxyToUri(proxy) {
 
     const look = String(proxy.look || '').toLowerCase();
     const sni = proxy['look-name'] || proxy.sni || proxy.servername || '';
-    // 官方规范 look 必须带 sni，否则生成非法 URI，宁可丢弃该节点
-    if (look && !sni) return null;
+    // 与官方 v313.70 ParseURI 一致：look 可不带 sni（省略后由客户端自动选择站点）
     let obfs = proxy.obfs === true || proxy.obfs === 'true';
     let obfsPrefix = String(proxy['obfs-prefix'] || 'none').toLowerCase();
     if (!['none', 'tls'].includes(obfsPrefix)) obfsPrefix = 'none';
